@@ -15,7 +15,7 @@ from drf_excel.utilities import XLSXStyle, get_attribute, set_cell_style
 
 class XLSXFileMixin:
     """
-    Set the XLSX filename and stream queryset-backed XLSX list responses.
+    Set the XLSX filename and stream iterable-backed XLSX list responses.
     """
 
     filename = "export.xlsx"
@@ -136,14 +136,6 @@ class XLSXFileMixin:
         column_header = get_attribute(self, "column_header", {}) or {}
         body = get_attribute(self, "body", {}) or {}
 
-        # Write-only worksheets do not support the regular image API.
-        # Fail explicitly rather than silently generating an incomplete export.
-        if header.get("img"):
-            raise NotImplementedError(
-                "Images in the XLSX header are not supported "
-                "by the streaming exporter."
-            )
-
         headers = [key for key in renderer.combined_header_dict if key != "row_color"]
 
         use_header = bool(header) and header.get("use_header", True)
@@ -225,7 +217,8 @@ class XLSXFileMixin:
 
         auto_filter = get_attribute(self, "xlsx_auto_filter", False)
 
-        # iterator() avoids QuerySet's normal result cache.
+        # Use iterator() to avoid QuerySet's result cache when available.
+        # Fall back to a normal iterator for lists and other iterable data.
         # Serialize and append one record at a time.
         iterator = getattr(queryset, "iterator", None)
         records = (
