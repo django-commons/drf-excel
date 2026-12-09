@@ -1,3 +1,4 @@
+import base64
 from io import BytesIO
 
 import pytest
@@ -194,13 +195,27 @@ def test_streaming_export_applies_view_options(workbook_reader):
 
 
 @pytest.mark.django_db
-def test_non_queryset_export_is_rejected():
-    class NonQuerysetViewSet(ExampleViewSet):
-        def get_queryset(self):
-            return []
+def test_streaming_export_supports_plain_iterables(workbook_reader):
+    records = [
+        ExampleModel(title="First", description="Description 1"),
+        ExampleModel(title="Second", description="Description 2"),
+    ]
 
-    with pytest.raises(TypeError, match="requires a queryset"):
-        get_xlsx_response(NonQuerysetViewSet)
+    class IterableViewSet(ExampleViewSet):
+        def get_queryset(self):
+            return records
+
+    response = get_xlsx_response(IterableViewSet)
+
+    assert response.status_code == 200
+    assert response.streaming is True
+
+    workbook = workbook_reader(response)
+    assert list(workbook.active.values) == [
+        ("title", "description"),
+        ("First", "Description 1"),
+        ("Second", "Description 2"),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -223,12 +238,25 @@ def test_invalid_iterator_chunk_size_is_rejected(chunk_size, error):
 
 
 @pytest.mark.django_db
-def test_header_image_is_rejected():
-    class ImageHeaderViewSet(ExampleViewSet):
-        header = {"img": "header.png"}
+def test_header_image_uses_regular_exporter(workbook_reader, tmp_path):
+    image_path = tmp_path / "header.png"
+    image_path.write_bytes(
+        base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8"
+            "/x8AAwMCAO+/lWQAAAAASUVORK5CYII="
+        )
+    )
 
-    with pytest.raises(NotImplementedError, match="Images in the XLSX header"):
-        get_xlsx_response(ImageHeaderViewSet)
+    class ImageHeaderViewSet(ExampleViewSet):
+        header = {"img": str(image_path)}
+
+    response = get_xlsx_response(ImageHeaderViewSet)
+    response.render()
+
+    assert response.streaming is False
+
+    workbook = workbook_reader(response, read_only=False)
+    assert len(workbook.active._images) == 1
 
 
 @pytest.mark.django_db
