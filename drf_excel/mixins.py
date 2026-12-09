@@ -40,12 +40,14 @@ class XLSXFileMixin:
         if request.accepted_renderer.format != "xlsx":
             return super().list(request, *args, **kwargs)
 
-        queryset = self.filter_queryset(self.get_queryset())
+        header = get_attribute(self, "header", {}) or {}
 
-        if not callable(getattr(queryset, "iterator", None)):
-            raise TypeError(
-                "XLSX streaming export requires a queryset " "that supports iterator()."
-            )
+        # Use the regular renderer for header images, which aren't supported
+        # by openpyxl's write-only worksheet API.
+        if header.get("img"):
+            return super().list(request, *args, **kwargs)
+
+        queryset = self.filter_queryset(self.get_queryset())
 
         chunk_size = self.xlsx_iterator_chunk_size
 
@@ -225,7 +227,12 @@ class XLSXFileMixin:
 
         # iterator() avoids QuerySet's normal result cache.
         # Serialize and append one record at a time.
-        records = queryset.iterator(chunk_size=chunk_size)
+        iterator = getattr(queryset, "iterator", None)
+        records = (
+            iterator(chunk_size=chunk_size)
+            if callable(iterator)
+            else iter(queryset)
+        )
 
         for instance in records:
             row_data = self.get_serializer(instance).data
