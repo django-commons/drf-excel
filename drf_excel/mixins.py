@@ -222,9 +222,7 @@ class XLSXFileMixin:
         # Serialize and append one record at a time.
         iterator = getattr(queryset, "iterator", None)
         records = (
-            iterator(chunk_size=chunk_size)
-            if callable(iterator)
-            else iter(queryset)
+            iterator(chunk_size=chunk_size) if callable(iterator) else iter(queryset)
         )
 
         for instance in records:
