@@ -372,13 +372,12 @@ class XLSXRenderer(BaseRenderer):
             column_count += 1
             field = flattened_row.get(header_key)
 
-            if field:
-                if self.hyperlink_getter:
-                    field.hyperlink = self.hyperlink_getter(row, header_key)
+            if field and self.hyperlink_getter:
+                field.hyperlink = self.hyperlink_getter(row, header_key)
 
-                field.cell(self.ws, row_count, column_count)
-            else:
-                self.ws.cell(row_count, column_count)
+            field.cell(self.ws, row_count, column_count) if field else self.ws.cell(
+                row_count, column_count
+            )
 
         self.ws.row_dimensions[row_count].height = body.get("height", 40)
 
