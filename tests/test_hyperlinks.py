@@ -134,7 +134,7 @@ def test_queryset_export_adds_hyperlinks(workbook_reader):
         description="Example description",
     )
 
-    response = APIClient().get("/hyperlinks/")
+    response = APIClient().get("/hyperlinks/export-xlsx/")
 
     assert response.status_code == 200
     assert response.streaming is True

@@ -200,6 +200,7 @@ class SpecifyNestedParentHeaderViewSet(NestedViewSet):
 
 class HyperlinkViewSet(
     XLSXHyperlinkMixin,
+    XLSXStreamingMixin,
     XLSXFileMixin,
     ReadOnlyModelViewSet,
 ):

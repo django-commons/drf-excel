@@ -72,10 +72,11 @@ To upgrade to `drf_excel` 2.0.0 from `drf_renderer_xlsx`, update your import pat
 To add hyperlinks to exported cells, include `XLSXHyperlinkMixin` and override `get_cell_hyperlink()`. The method receives the serialized row data and the field name, and must return a URL string or `None`.
 
 ```python
-from drf_excel.mixins import XLSXFileMixin, XLSXHyperlinkMixin
+from drf_excel.mixins import XLSXFileMixin, XLSXHyperlinkMixin, XLSXStreamingMixin
 
 class MyExampleViewSet(
     XLSXHyperlinkMixin,
+    XLSXStreamingMixin,
     XLSXFileMixin,
     ReadOnlyModelViewSet,
 ):
