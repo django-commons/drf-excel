@@ -139,7 +139,8 @@ def test_queryset_export_adds_hyperlinks(workbook_reader):
     assert response.status_code == 200
     assert response.streaming is True
 
-    workbook = workbook_reader(response, read_only=False)
+    workbook_data = b"".join(response.streaming_content)
+    workbook = workbook_reader(workbook_data, read_only=False)
     worksheet = workbook.active
 
     assert worksheet["A2"].value == "Example"
