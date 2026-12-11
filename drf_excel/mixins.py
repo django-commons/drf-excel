@@ -115,6 +115,7 @@ class XLSXStreamingMixin:
         renderer.custom_mappings = getattr(self, "xlsx_custom_mappings", {}) or {}
 
         renderer.fields_dict = renderer._serializer_fields(serializer)
+        renderer.hyperlink_getter = getattr(self, "_get_cell_hyperlink", None)
 
         renderer.list_sep = getattr(renderer, "list_sep", ", ")
 
@@ -266,6 +267,9 @@ class XLSXStreamingMixin:
                 field = flattened_row.get(key)
 
                 if field is not None:
+                    if renderer.hyperlink_getter:
+                        field.hyperlink = renderer.hyperlink_getter(row_data, key)
+
                     cell = field.write_only_cell(worksheet)
                 else:
                     cell = WriteOnlyCell(worksheet, value=None)
@@ -319,3 +323,19 @@ class XLSXStreamingMixin:
             filename=filename,
             content_type=XLSXRenderer.media_type,
         )
+
+
+class XLSXHyperlinkMixin:
+    def get_cell_hyperlink(self, row, column):
+        return None
+
+    def _get_cell_hyperlink(self, row, column):
+        hyperlink = self.get_cell_hyperlink(row, column)
+
+        if hyperlink is None:
+            return None
+
+        if not isinstance(hyperlink, str):
+            raise TypeError("get_cell_hyperlink() must return a string or None.")
+
+        return hyperlink or None
