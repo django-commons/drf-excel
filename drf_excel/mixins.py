@@ -319,3 +319,19 @@ class XLSXStreamingMixin:
             filename=filename,
             content_type=XLSXRenderer.media_type,
         )
+
+
+class XLSXHyperlinkMixin:
+    def get_cell_hyperlink(self, row, column):
+        return None
+
+    def _get_cell_hyperlink(self, row, column):
+        hyperlink = self.get_cell_hyperlink(row, column)
+
+        if hyperlink is None:
+            return None
+
+        if not isinstance(hyperlink, str):
+            raise TypeError("get_cell_hyperlink() must return a string or None.")
+
+        return hyperlink or None

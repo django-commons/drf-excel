@@ -67,6 +67,30 @@ To upgrade to `drf_excel` 2.0.0 from `drf_renderer_xlsx`, update your import pat
 * `drf_renderer_xlsx.renderers.XLSXRenderer` becomes `drf_excel.renderers.XLSXRenderer`.
 * `xlsx_date_format_mappings` has been removed in favor of `column_data_styles` which provides more flexibility
 
+## Adding hyperlinks
+
+To add hyperlinks to exported cells, include `XLSXHyperlinkMixin` and override `get_cell_hyperlink()`. The method receives the serialized row data and the field name, and must return a URL string or `None`.
+
+```python
+from drf_excel.mixins import XLSXFileMixin, XLSXHyperlinkMixin
+
+class MyExampleViewSet(
+    XLSXHyperlinkMixin,
+    XLSXFileMixin,
+    ReadOnlyModelViewSet,
+):
+    queryset = MyExampleModel.objects.all()
+    serializer_class = MyExampleSerializer
+    renderer_classes = (JSONRenderer, XLSXRenderer)
+
+    def get_cell_hyperlink(self, row, column):
+        if column == "title":
+            return row.get("website")
+        return None
+```
+
+Hyperlinks are supported by both the streaming queryset export and the regular XLSX renderer.
+
 ## Configuring Styles
 
 Styles can be added to your worksheet header, column header row, body and column data from view attributes `header`, `column_header`, `body`, `column_data_styles`. Any arguments from [the OpenPyXL package](https://openpyxl.readthedocs.io/en/stable/styles.html) can be used for font, alignment, fill and border_side (border will always be all side of cell).
