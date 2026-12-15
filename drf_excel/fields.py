@@ -83,6 +83,8 @@ class XLSXField:
 
         if self.hyperlink:
             cell.hyperlink = self.hyperlink
+            if value is None:
+                cell.value = sanitize_value(cell.value)
 
         return cell
 
@@ -108,6 +110,8 @@ class XLSXField:
 
         if self.hyperlink:
             cell.hyperlink = self.hyperlink
+            if value is None:
+                cell.value = sanitize_value(cell.value)
 
         return cell
 

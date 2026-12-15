@@ -1,7 +1,8 @@
 from tempfile import TemporaryFile
 
 from django.http import FileResponse
-from django.utils.encoding import escape_uri_path
+from django.utils.encoding import escape_uri_path, force_str
+from django.utils.functional import Promise
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import PatternFill
@@ -335,7 +336,9 @@ class XLSXHyperlinkMixin:
         if hyperlink is None:
             return None
 
-        if not isinstance(hyperlink, str):
+        if isinstance(hyperlink, Promise):
+            hyperlink = force_str(hyperlink)
+        elif not isinstance(hyperlink, str):
             raise TypeError("get_cell_hyperlink() must return a string or None.")
 
         return hyperlink or None

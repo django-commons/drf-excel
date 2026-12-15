@@ -1,4 +1,5 @@
 import pytest
+from django.urls import reverse_lazy
 from openpyxl import Workbook
 from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
@@ -43,6 +44,22 @@ class TestXLSXHyperlinkField:
         assert cell.value == "example.com"
         assert cell.hyperlink.target == "https://example.com"
 
+    def test_regular_cell_sanitizes_hyperlink_value_when_value_is_none(self, worksheet):
+        field = XLSXField(
+            key="website",
+            value=None,
+            field=serializers.CharField(allow_null=True),
+            style=XLSXStyle(),
+            mapping="",
+            cell_style=None,
+            hyperlink="=1+1",
+        )
+        cell = field.cell(worksheet, 1, 1)
+
+        assert cell.value == "'=1+1"
+        assert cell.data_type != "f"
+        assert cell.hyperlink.target == "=1+1"
+
     def test_write_only_cell(self):
         worksheet = Workbook(write_only=True).create_sheet()
         field = XLSXField(
@@ -85,6 +102,13 @@ class TestXLSXHyperlinkMixin:
             )
             is None
         )
+
+    def test_get_cell_hyperlink_accepts_lazy_strings(self):
+        class LazyView(XLSXHyperlinkMixin):
+            def get_cell_hyperlink(self, row, column):
+                return reverse_lazy("hyperlinks-list")
+
+        assert LazyView()._get_cell_hyperlink({}, "website") == "/hyperlinks/"
 
     def test_get_cell_hyperlink_rejects_invalid_type(self):
         class InvalidView(XLSXHyperlinkMixin):
