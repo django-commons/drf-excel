@@ -92,6 +92,23 @@ class TestXLSXHyperlinkMixin:
             == "https://example.com"
         )
 
+    def test_write_only_cell_sanitizes_hyperlink_value_when_value_is_none(self):
+        worksheet = Workbook(write_only=True).create_sheet()
+        field = XLSXField(
+            key="website",
+            value=None,
+            field=serializers.CharField(allow_null=True),
+            style=XLSXStyle(),
+            mapping="",
+            cell_style=None,
+            hyperlink="=1+1",
+        )
+        cell = field.write_only_cell(worksheet)
+
+        assert cell.value == "'=1+1"
+        assert cell.data_type != "f"
+        assert cell.hyperlink.target == "=1+1"
+
     def test_get_cell_hyperlink_returns_none(self):
         view = HyperlinkView()
 
