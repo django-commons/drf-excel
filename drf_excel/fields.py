@@ -1,7 +1,7 @@
 import contextlib
 import datetime
 import json
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from decimal import Decimal
 from typing import Any
 
@@ -230,6 +230,9 @@ class XLSXListField(XLSXField):
     def prep_value(self) -> Any:
         if self.value is None:
             return super().prep_value()
+
+        if isinstance(self.value, Mapping):
+            return json.dumps(self.value, ensure_ascii=False, default=str)
 
         if (
             len(self.value) > 0

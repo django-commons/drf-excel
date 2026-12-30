@@ -359,6 +359,10 @@ class XLSXRenderer(BaseRenderer):
 
             if isinstance(v, MutableMapping):
                 items.extend(self._flatten_data(v, new_key, key_sep=key_sep).items())
+                # A DictField, JSONField or method field returning a dict also has
+                # a column of its own; nested serializers only have their children's.
+                if new_key in self.combined_header_dict:
+                    items.append((new_key, self._drf_to_xlsx_field(new_key, v)))
             else:
                 xlsx_field = self._drf_to_xlsx_field(key=new_key, value=v)
                 items.append((new_key, xlsx_field))
