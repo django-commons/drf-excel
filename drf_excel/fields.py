@@ -255,6 +255,8 @@ class XLSXBooleanField(XLSXField):
         boolean_display = self.boolean_display or get_setting("BOOLEAN_DISPLAY")
 
         if boolean_display:
+            if self.value is None and None not in boolean_display:
+                return None
             return str(boolean_display.get(self.value, self.value))
 
         return self.value

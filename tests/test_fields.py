@@ -600,3 +600,30 @@ class TestXLSXBooleanField:
         cell = f.cell(worksheet, 1, 1)
         assert isinstance(cell, Cell)
         assert cell.value == cleaned_value
+
+    @pytest.mark.parametrize(
+        ("boolean_display", "expected"),
+        [
+            ({True: "yes", False: "no"}, None),
+            ({True: "yes", False: "no", None: "unknown"}, "unknown"),
+        ],
+    )
+    def test_cell_custom_display_null(
+        self,
+        style: XLSXStyle,
+        worksheet: Worksheet,
+        boolean_display: dict,
+        expected: str | None,
+    ):
+        f = XLSXBooleanField(
+            boolean_display=boolean_display,
+            key="is_active",
+            value=None,
+            field=BooleanField(allow_null=True),
+            style=style,
+            mapping="",
+            cell_style=style,
+        )
+        cell = f.cell(worksheet, 1, 1)
+        assert isinstance(cell, Cell)
+        assert cell.value == expected
