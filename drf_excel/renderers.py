@@ -1,6 +1,6 @@
 import datetime
 import json
-from collections.abc import Iterable, MutableMapping
+from collections.abc import Iterable, Mapping, MutableMapping
 from decimal import Decimal
 from tempfile import TemporaryFile
 
@@ -361,7 +361,12 @@ class XLSXRenderer(BaseRenderer):
                 items.extend(self._flatten_data(v, new_key, key_sep=key_sep).items())
                 # A DictField, JSONField or method field returning a dict also has
                 # a column of its own; nested serializers only have their children's.
-                if new_key in self.combined_header_dict:
+                # Leave it empty if a header option filters its keys, so that
+                # ignored data is not exported.
+                filtered = [*self.ignore_headers, *(self.specify_headers or [])]
+                if new_key in self.combined_header_dict and not any(
+                    header.startswith(f"{new_key}{key_sep}") for header in filtered
+                ):
                     items.append((new_key, self._drf_to_xlsx_field(new_key, v)))
             else:
                 xlsx_field = self._drf_to_xlsx_field(key=new_key, value=v)
@@ -423,6 +428,9 @@ class XLSXRenderer(BaseRenderer):
             or isinstance(field, SerializerMethodField | ReadOnlyField)
             or type(field) is Field
         )
+
+        if isinstance(value, Mapping):
+            return XLSXListField(list_sep=self.list_sep, **kwargs)
 
         if isinstance(field, BooleanField) or (
             is_generic_field and isinstance(value, bool)

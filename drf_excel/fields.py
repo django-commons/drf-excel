@@ -232,7 +232,10 @@ class XLSXListField(XLSXField):
             return super().prep_value()
 
         if isinstance(self.value, Mapping):
-            return json.dumps(self.value, ensure_ascii=False, default=str)
+            try:
+                return json.dumps(self.value, ensure_ascii=False, default=str)
+            except TypeError:  # keys such as dates or tuples
+                return str(self.value)
 
         if (
             len(self.value) > 0
