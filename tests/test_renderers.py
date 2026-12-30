@@ -300,3 +300,69 @@ class TestXLSXRenderer:
 
         assert cells["title"].data_type == "s"
         assert cells["title"].value == "Widget"
+
+    def test_dict_values(self, workbook_reader):
+        """Dict values fill their own column instead of leaving it empty."""
+
+        class DictSerializer(serializers.Serializer):
+            status = serializers.DictField()
+            meta = serializers.JSONField()
+            info = serializers.SerializerMethodField()
+
+        class MyView(MyBaseView):
+            xlsx_custom_mappings = {"status": "display"}
+
+            @staticmethod
+            def get_serializer():
+                return DictSerializer()
+
+        data = [
+            {
+                "status": {"value": 1, "display": "Active"},
+                "meta": {"when": dt.date(2025, 1, 2)},
+                "info": {"nested": {"x": 1}},
+            }
+        ]
+        result = self.renderer.render(data, renderer_context={"view": MyView()})
+        sheet = workbook_reader(result).worksheets[0]
+
+        assert [cell.value for cell in list(sheet.rows)[1]] == [
+            "Active",
+            '{"when": "2025-01-02"}',
+            '{"nested": {"x": 1}}',
+        ]
+
+    def test_dict_values_keys_and_filters(self, workbook_reader):
+        """Odd keys are written as text; ignored keys are not exported."""
+
+        class FlagField(serializers.BooleanField):
+            def to_representation(self, value):
+                return {"value": value}
+
+        class DictSerializer(serializers.Serializer):
+            flag = FlagField()
+            by_day = serializers.SerializerMethodField()
+            meta = serializers.JSONField()
+
+        class MyView(MyBaseView):
+            xlsx_ignore_headers = ["meta.secret"]
+
+            @staticmethod
+            def get_serializer():
+                return DictSerializer()
+
+        data = [
+            {
+                "flag": {"value": True},
+                "by_day": {dt.date(2025, 1, 2): 3},
+                "meta": {"a": "1", "secret": "x"},
+            }
+        ]
+        result = self.renderer.render(data, renderer_context={"view": MyView()})
+        sheet = workbook_reader(result).worksheets[0]
+
+        assert [cell.value for cell in list(sheet.rows)[1]] == [
+            '{"value": true}',
+            "{datetime.date(2025, 1, 2): 3}",
+            None,
+        ]
