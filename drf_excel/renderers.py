@@ -95,9 +95,8 @@ class XLSXRenderer(BaseRenderer):
             else None
         )
         column_count = 0
-        row_count = 1
-        if use_header:
-            row_count += 1
+        header_row = 2 if use_header else 1
+        row_count = header_row
         # Make column headers
         column_titles = column_header.get("titles", [])
 
@@ -222,6 +221,7 @@ class XLSXRenderer(BaseRenderer):
         )
         if isinstance(results, dict):
             self._make_body(body, results, row_count)
+            row_count += 1
         elif isinstance(results, list):
             for row in results:
                 self._make_body(body, row, row_count)
@@ -229,7 +229,9 @@ class XLSXRenderer(BaseRenderer):
 
         # Enable auto filters if requested
         if auto_filter and column_count:
-            self.ws.auto_filter.ref = f"A1:{get_column_letter(column_count)}{row_count}"
+            self.ws.auto_filter.ref = (
+                f"A{header_row}:{get_column_letter(column_count)}{row_count}"
+            )
 
         # Set sheet view options
         # Example:
