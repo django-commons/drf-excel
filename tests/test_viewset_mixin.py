@@ -5,6 +5,7 @@ from rest_framework.test import APIClient
 from time_machine import TimeMachineFixture
 
 from tests.testapp.models import AllFieldsModel, ExampleModel, SecretFieldModel, Tag
+from tests.testapp.views import AutoFilterViewSet
 
 pytestmark = pytest.mark.django_db
 
@@ -128,17 +129,46 @@ def test_dynamic_field_viewset(api_client, workbook_reader):
     assert row_1_values == ["YUL", "CDG", "YYZ", "MAR"]
 
 
-def test_auto_filter_viewset(api_client, workbook_reader):
-    ExampleModel.objects.create(title="test 1", description="This is a test")
+@pytest.mark.parametrize(
+    ("use_header", "detail", "expected_ref"),
+    [
+        (False, False, "A1:B3"),
+        (False, True, "A1:B2"),
+        (True, False, "A2:B4"),
+        (True, True, "A2:B3"),
+    ],
+)
+def test_auto_filter_viewset(
+    api_client, workbook_reader, monkeypatch, use_header, detail, expected_ref
+):
+    first = ExampleModel.objects.create(title="test 1", description="This is a test")
+    ExampleModel.objects.create(title="test 2", description="Another test")
+    monkeypatch.setattr(
+        AutoFilterViewSet,
+        "header",
+        {"use_header": use_header, "header_title": "Export"},
+        raising=False,
+    )
+    monkeypatch.setattr(
+        AutoFilterViewSet, "queryset", ExampleModel.objects.order_by("pk")
+    )
 
-    response = api_client.get("/auto-filter/")
+    url = f"/auto-filter/{first.pk}/" if detail else "/auto-filter/"
+    response = api_client.get(url)
     assert response.status_code == 200
 
     # Note: auto_filter.ref is not available for read-only workbooks
     wb = workbook_reader(response.content, read_only=False)
     sheet = wb.worksheets[0]
 
-    assert sheet.auto_filter.ref == "A1:B2"
+    expected_rows = [("title", "description"), ("test 1", "This is a test")]
+    if use_header:
+        expected_rows.insert(0, ("Export", None))
+    if not detail:
+        expected_rows.append(("test 2", "Another test"))
+
+    assert list(sheet.values) == expected_rows
+    assert sheet.auto_filter.ref == expected_ref
 
 
 def test_nested_serializer_viewset(api_client, workbook_reader):
